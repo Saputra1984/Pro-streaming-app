@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro App - Stream Wave</title>
+
+    <link rel="icon" type="image/png" href="https://img.icons8.com/fluency/48/video-playlist.png">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/144/video-playlist.png">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f0f0f">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <style>
+        /* Desain Adaptif untuk Berbagai Perangkat */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background: #0f0f0f; 
+            color: white; 
+            margin: 0; 
+            padding: env(safe-area-inset-top) 15px 15px 15px; 
+            overflow-x: hidden;
+        }
+
+        .header { 
+            position: sticky; 
+            top: 0; 
+            background: rgba(15, 15, 15, 0.95); 
+            z-index: 100; 
+            padding: 10px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .pro-badge { 
+            background: linear-gradient(45deg, #ff0000, #ff5f6d); 
+            color: white; 
+            padding: 4px 12px; 
+            border-radius: 50px; 
+            font-size: 11px; 
+            font-weight: bold;
+            display: inline-block; 
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        /* Video Player Responsif */
+        .video-box {
+            width: 100%;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        video { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Search Box Modern */
+        .search-box { 
+            display: flex; 
+            gap: 10px; 
+            margin-top: 15px; 
+        }
+
+        input { 
+            flex: 1; 
+            padding: 12px 18px; 
+            border-radius: 25px; 
+            border: 1px solid #333; 
+            background: #1e1e1e; 
+            color: white; 
+            outline: none;
+            font-size: 16px; /* Mencegah auto-zoom di iPhone */
+        }
+
+        button { 
+            padding: 0 20px; 
+            background: #fff; 
+            color: #000; 
+            border: none; 
+            border-radius: 25px; 
+            font-weight: 600; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        /* Hasil Pencarian Grid */
+        .results-container { 
+            margin-top: 25px; 
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        /* Tablet & Desktop View */
+        @media (min-width: 600px) {
+            .results-container { grid-template-columns: 1fr 1fr; }
+            .header { max-width: 800px; margin: 0 auto; }
+        }
+
+        .result-item { 
+            display: flex; 
+            gap: 12px; 
+            background: #1a1a1a; 
+            padding: 10px; 
+            border-radius: 12px; 
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .result-item:hover { border-color: #444; }
+
+        .result-item img { 
+            width: 110px; 
+            height: 70px;
+            border-radius: 8px; 
+            object-fit: cover; 
+        }
+
+        .result-item h4 { 
+            margin: 0; 
+            font-size: 13px; 
+            line-height: 1.4;
+            display: -webkit-box; 
+            -webkit-line-clamp: 2; 
+            -webkit-box-orient: vertical; 
+            overflow: hidden; 
+        }
+
+        .stream-tag { color: #00ff00; font-size: 10px; margin-top: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="pro-badge">PRO STREAM WAVE</div>
+        <div class="video-box">
+            <video id="proPlayer" controls playsinline autoplay></video>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Cari Video YouTube...">
+            <button onclick="search()">Cari</button>
+        </div>
+    </div>
+
+    <div id="results" class="results-container"></div>
+
+    <script>
+        const player = document.getElementById('proPlayer');
+        const resultsDiv = document.getElementById('results');
+
+        async function search() {
+            const query = document.getElementById('searchInput').value;
+            if(!query) return;
+            resultsDiv.innerHTML = "<p style='text-align:center; color:#888;'>Menghubungkan ke Server Pro...</p>";
+            
+            try {
+                const response = await fetch(`/search?q=${query}`);
+                const data = await response.json();
+                resultsDiv.innerHTML = "";
+                data.forEach(video => {
+                    const div = document.createElement('div');
+                    div.className = 'result-item';
+                    div.onclick = () => playVideo(video.id, video.title);
+                    div.innerHTML = `
+                        <img src="${video.thumb}">
+                        <div>
+                            <h4>${video.title}</h4>
+                            <div class="stream-tag">STABIL 480P</div>
+                        </div>
+                    `;
+                    resultsDiv.appendChild(div);
+                });
+            } catch (e) { 
+                resultsDiv.innerHTML = "<p style='text-align:center; color:red;'>Gagal terhubung ke server.</p>"; 
+            }
+        }
+
+        function playVideo(id, title) {
+            player.src = `/stream?video_id=${id}`;
+            player.play();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+            
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: title,
+                    artist: 'Aplikasi Pro',
+                    artwork: [{ src: 'https://via.placeholder.com/512/ff0000/ffffff?text=PRO', sizes: '512x512', type: 'image/png' }]
+                });
+            }
+        }
+
+        // Mode Mini Otomatis (PiP)
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && !player.paused) {
+                player.requestPictureInPicture().catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
